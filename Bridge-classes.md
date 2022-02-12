@@ -45,3 +45,5 @@ In order to create an instance of `MyWidget`, the Eval environment will use the 
 7. Return the `$StatelessWidget$bridge` bridge class.
 
 This resulting instance is able to serve dual roles. Inside the Eval environment, the `$bridgeGet` method will be called to lookup fields and methods using a String. However if the bridge class is returned from the Eval environment, it will fully conform to the basic `StatelessWidget` type; and if the `build` method is called, since we've overridden it with `$invoke`, Eval will be able to redirect the invocation into a bridge call  so that our custom `build` code is called.
+
+Additionally, because all data about the subclass is contained in the bridge data instance, the resulting instance is **transferrable**. That is, it can be cast at runtime to another type if needed by simply assigning the bridge data to another bridge class; this is important since Eval is unable to produce bridge classes for every possible combination of interfaces and mixins.
