@@ -26,7 +26,7 @@ Here we are using wrappers in two places:
 A wrapper for `Text` itself, on the other hand, looks something like this:
 
 ```dart
-class $Text implements Text, EvalInstance {
+class $Text implements Text, $Instance {
   
   $Text(String id, Text value) : $value = runtimeOverride(id) as Text? ?? value;
 
@@ -75,3 +75,55 @@ class MyApp extends StatelessWidget {
 ```
 
 Here we are using standard Dart code for all of the content of the app up until the `Column` and `AppBar`, which we replace with hot wrapper `$Column` and `$AppBar` instances and specify globally unique IDs to identify them (eg '#myapp-build-column-1'). Now, if we want to push some new code to our app, we will be able to easily override any code inside of the Column or AppBar constructor without affecting anything else or each other. For example, if we simply want to change the title in the AppBar, we can push a piece of code that will induce dart_eval to use a bridge call for the content of the app bar, but the Column will remain native Dart code. This is highly beneficial to performance, since most of the app's code can continue to run in native, compiled Dart while only the piecies you've changed will be run in the slower dart_eval VM. 
+
+## Bimodal wrappers
+
+The Text wrapper shown above is also a *bimodal wrapper* since it implements both the `$Instance` and `Text` interfaces. Wrappers don't have to be bimodal, and non-bimodal wrappers that implement only `$Instance` may be significantly easier to write. Bimodal wrappers are only required when specifying a wrapped type as a generic type parameter. Why is this? Well, let's take a look at the following class:
+
+```dart
+class State<T extends Widget> {
+  State(this.widget);
+  final T widget;
+}
+```
+
+and a naive bridge class for this widget (abridged for clarity):
+
+```dart
+class $State$bridge<T extends Widget> extends State<T> with $Bridge<State<T>> {
+  static const $type = ...;
+  static const $declaration = ...;
+
+  @override
+  $Value? $bridgeGet(String identifier) {
+    switch (identifier) {
+      case 'widget':
+        return $Widget.wrap(widget); // << What do we do here?
+    }
+  }
+
+  @override
+  T get widget => $_get('widget');
+}
+```
+
+You can see this class has a problem. When we want to retrieve the widget parameter as a `$Value`, we don't know what its exact type will be, only that it must extend `Widget`, so that's the most specific type we can wrap it in - not very useful.
+
+With the use of bimodal wrappers, we can amend the function to this:
+
+```dart
+...
+  @override
+  $Value? $bridgeGet(String identifier) {
+    switch (identifier) {
+      case 'widget':
+        if (widget is $Instance) {
+          return widget as $Instance;
+        }
+        return $Widget.wrap(widget);
+    }
+  }
+...
+```
+
+This works only if the class we specify as the T type parameter implements both its original type (allowing it to be used as a `Widget` and stored in the `widget` field) *and* `$Instance`, allowing it to be returned from `$bridgeGet`.
