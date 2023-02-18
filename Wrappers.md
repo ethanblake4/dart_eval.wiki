@@ -28,7 +28,7 @@ A wrapper for `Text` itself, on the other hand, looks something like this:
 ```dart
 class $Text implements Text, $Instance {
   
-  $Text(String id, Text value) : $value = runtimeOverride(id) as Text? ?? value;
+  $Text(String id, Text Function() value) : $value = runtimeOverride(id) as Text? ?? value();
 
   $Text.wrap(this.$value);
 
