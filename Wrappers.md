@@ -4,10 +4,10 @@ For example, a Flutter `Text` [bridge class](https://github.com/ethanblake4/dart
 ```dart
 class $Text$bridge extends Text with $Bridge {
   @override
-  EvalValue? $bridgeGet(String identifier) {
+  $Value? $bridgeGet(String identifier) {
     switch (identifier) {
       case 'build':
-        return EvalFunctionImpl((rt, target, args) {
+        return $Function((rt, target, args) {
             return $Widget.wrap(super.build(args[0].$value));
         });
     }
@@ -36,10 +36,10 @@ class $Text implements Text, $Instance {
   final Text $value;
   
   @override
-  EvalValue? $getProperty(Runtime runtime, String identifier) {
+  $Value? $getProperty(Runtime runtime, String identifier) {
     switch(identifier) {
       case 'build':
-        return EvalFunctionImpl(
+        return $Function(
             (rt, target, args) => $Widget.wrap((target.$value as Text).build(args[0].$value)));
     }
   }
@@ -61,13 +61,13 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       home: Scaffold(
         // Use a hot wrapper for the app bar
-        appBar: $AppBar('#myapp-build-appbar-1', title: const Text('My App!')),
+        appBar: $AppBar('#myapp-build-appbar-1', value: () => AppBar(const Text('My App!'))),
          
         // Use a hot wrapper for the app content
-        body: $Column('#myapp-build-column-1', children: const<Widget>[
+        body: $Column('#myapp-build-column-1', value: () => Column(children: const<Widget>[
            _buildMainScreen(),
            _buildExtraContent()
-        ]);
+        ]));
       );
     );
   }
