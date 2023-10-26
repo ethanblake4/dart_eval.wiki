@@ -28,8 +28,6 @@ A wrapper for `Text` itself, on the other hand, looks something like this:
 ```dart
 class $Text implements Text, $Instance {
   
-  $Text(String id, Text Function() value) : $value = runtimeOverride(id) as Text? ?? value();
-
   $Text.wrap(this.$value);
 
   @override
@@ -45,36 +43,11 @@ class $Text implements Text, $Instance {
   }
 
   Widget build(BuildContext context) => $value.build(context);
-}
-```
-
-## Hot wrappers
-
-Notice the first constructor with the `runtimeOverride` line? That's because the above class is also a **hot wrapper**. A hot wrapper is a class that makes it easy for Eval to dynamically substitute a component with an Eval equivalent at runtime, such as when using code push. For example, let's say you define your app like so:
-
-```dart
-class MyApp extends StatelessWidget {
-  MyApp();
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        // Use a hot wrapper for the app bar
-        appBar: $AppBar('#myapp-build-appbar-1', value: () => AppBar(const Text('My App!'))),
-         
-        // Use a hot wrapper for the app content
-        body: $Column('#myapp-build-column-1', value: () => Column(children: const<Widget>[
-           _buildMainScreen(),
-           _buildExtraContent()
-        ]));
-      );
-    );
-  }
+  int $getRuntimeType(Runtime runtime) => runtime.lookupType(FlutterTypes.text);
 }
-```
-
-Here we are using standard Dart code for all of the content of the app up until the `Column` and `AppBar`, which we replace with hot wrapper `$Column` and `$AppBar` instances and specify globally unique IDs to identify them (eg '#myapp-build-column-1'). Now, if we want to push some new code to our app, we will be able to easily override any code inside of the Column or AppBar constructor without affecting anything else or each other. For example, if we simply want to change the title in the AppBar, we can push a piece of code that will induce dart_eval to use a bridge call for the content of the app bar, but the Column will remain native Dart code. This is highly beneficial to performance, since most of the app's code can continue to run in native, compiled Dart while only the piecies you've changed will be run in the slower dart_eval VM. 
+``` 
 
 ## Bimodal wrappers
 
